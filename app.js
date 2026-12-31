@@ -10,6 +10,7 @@ const veletlen = t => t[Math.floor(Math.random() * t.length)], ma = () => new Da
 
 /* ---------- mentés ---------- */
 let S = { pr: 1000, max: 1000, latott: {}, nap: {}, lecke: {}, csillag: {}, rush: 0, hang: true, kesz: false, user: "" };
+const ELSO = (() => { try { return !!localStorage.sakkedzo } catch (e) { return false } })(); // járt-e már itt ez a készülék
 try { Object.assign(S, JSON.parse(localStorage.sakkedzo || "{}")) } catch (e) { }
 const ment = () => { try { localStorage.sakkedzo = JSON.stringify(S) } catch (e) { } };
 const mai = () => S.nap[ma()] ||= { f: 0, l: 0, m: 0, h: 0, j: 0 };
@@ -159,7 +160,7 @@ function kezdo() {
   const ujra = () => { if ($("#otthon")) { const ny = $(".rejt").open, y = scrollY; kezdo(); $(".rejt").open = ny; scrollTo(0, y) } }; if (S.user) { betolt(ujra); if (Date.now() - (S.friss || 0) > 6e5) profil(S.user).then(ujra).catch(() => { S.friss = Date.now() }) }
 }
 function tamogatas() { $("main").innerHTML = `<div class="lap belep"><div style="font-size:3.4rem">☕</div><h1>${tr`Tetszik az oldal?`}</h1><p class="halk" style="max-width:480px">${tr`Minden funkció ingyenes, és az is marad. Ha segített, és szeretnéd, hogy tovább fejlődjön, itt tudsz támogatni. Teljesen önkéntes.`}</p>${TAMOGATAS.map(([n, u]) => `<a class="gz" style="text-decoration:none;color:#2a1c04;min-width:260px;margin-top:14px" href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}<p class="halk kicsi" style="margin-top:18px">${tr`A fizetés a szolgáltató saját oldalán történik, mi nem látjuk a kártyaadataidat.`}</p></div>`; scrollTo(0, 0) }
-function nevjegy() { $("main").innerHTML = `<div class="lap" style="max-width:700px"><h1>${tr`Névjegy`}</h1><div class="kartya" style="display:block;margin-top:16px"><p>${tr`Ingyenes sakkedző. Az elemzés a te készülékeden fut, a haladásod a böngésződben marad, szerverre semmit nem küldünk. A játszmáidat a Chess.com és a Lichess nyilvános adataiból olvassuk, kizárólag a befejezetteket.`}</p><p style="margin-top:10px">${tr`Ez az oldal független, nem áll kapcsolatban a Chess.com-mal vagy a Lichess-szel.`}</p><h3 style="margin-top:16px">${tr`Amire épül`}</h3><p>${tr`Sakkmotor:`} <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (<a href="motor/LICENC-GPL3.txt">GPL-3.0</a>), ${tr`eredeti:`} <a href="https://github.com/official-stockfish/Stockfish">Stockfish</a><br>${tr`Feladványok és megnyitásnevek:`} <a href="https://database.lichess.org/">Lichess</a> (CC0)<br>${tr`Bábuk:`} Colin M.L. Burnett (<a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces">GPL / CC BY-SA 3.0</a>)<br>${tr`Szabályok:`} <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD)</p></div></div>`; scrollTo(0, 0) }
+function nevjegy() { $("main").innerHTML = `<div class="lap" style="max-width:700px"><h1>${tr`Névjegy`}</h1><div class="kartya" style="display:block;margin-top:16px"><p>${tr`Ingyenes sakkedző. Az elemzés a te készülékeden fut, a haladásod a böngésződben marad. Csak a látogatások számát mérjük, név és süti nélkül. A játszmáidat a Chess.com és a Lichess nyilvános adataiból olvassuk, kizárólag a befejezetteket.`}</p><p style="margin-top:10px">${tr`Ez az oldal független, nem áll kapcsolatban a Chess.com-mal vagy a Lichess-szel.`}</p><h3 style="margin-top:16px">${tr`Amire épül`}</h3><p>${tr`Sakkmotor:`} <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (<a href="motor/LICENC-GPL3.txt">GPL-3.0</a>), ${tr`eredeti:`} <a href="https://github.com/official-stockfish/Stockfish">Stockfish</a><br>${tr`Feladványok és megnyitásnevek:`} <a href="https://database.lichess.org/">Lichess</a> (CC0)<br>${tr`Bábuk:`} Colin M.L. Burnett (<a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces">GPL / CC BY-SA 3.0</a>)<br>${tr`Szabályok:`} <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD)</p></div></div>`; scrollTo(0, 0) }
 
 /* ---------- feladványok ---------- */
 let pmod = "ertek", ptema = "", eredm = [];
@@ -350,3 +351,13 @@ if (TAMOGATAS.length) { const s = `<b>☕ ${tr`Támogasd a további fejlesztést
 document.title = t1(NEV) + ": " + tr`Tanulj a saját hibáidból`; megy("kezdo");
 
 if ("serviceWorker" in navigator && location.protocol == "https:") navigator.serviceWorker.register("sw.js");
+
+/* látogatásszámláló: készülékenként napi egy, név, süti és azonosító nélkül, a tulajdonos privát Google-űrlapjába.
+   A saját készülék kihagyása: egyszer megnyitni a /?own címet. */
+if (location.hostname == "patzerly.github.io") try {
+  const ma = new Date().toLocaleDateString("sv"), volt = localStorage.sakkedzo_nap; if (/[?&]own\b/.test(location.search)) localStorage.sakkedzo_sajat = 1;
+  if (volt != ma && !localStorage.sakkedzo_sajat) {
+    const u = navigator.userAgent, honnan = /tiktok|musical_ly|bytedance/i.test(u) ? "tiktok" : /instagram/i.test(u) ? "instagram" : /FBAN|FBAV/.test(u) ? "facebook" : document.referrer ? new URL(document.referrer).hostname.replace(/^(www|m|l|lm)\./, "") : "direct";
+    fetch("https://docs.google.com/forms/d/e/1FAIpQLSeV9J6LEeU4DF2tGp7ux1GsGh9t_Es7B30I0aJRCqT4_B3-Cw/formResponse", { method: "POST", mode: "no-cors", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true, body: new URLSearchParams({ "entry.1969206449": volt || ELSO ? "returning" : "new", "entry.664321710": /android|iphone|ipad|mobile/i.test(u) ? "phone" : "computer", "entry.1392103940": honnan }) }).then(() => { localStorage.sakkedzo_nap = ma }).catch(() => { });
+  }
+} catch (e) { }
