@@ -44,3 +44,6 @@ main{padding:20px;min-width:0}
 @media(max-width:860px){.panel{overflow:visible}.pl{position:sticky;bottom:58px;z-index:8;border-radius:0 0 8px 8px;box-shadow:0 -6px 14px rgba(0,0,0,.35)}.pf{padding:8px 12px;border-radius:8px 8px 0 0}.pf h2{font-size:1.05rem}.pt{overflow:visible;padding:12px}.nev:empty{height:0}.jatek{gap:10px}.edzo .arc{width:46px;height:46px}}
 @media(max-width:1020px){nav button{min-width:0;flex:1}}
 @media(max-width:520px){nav button{font-size:.6rem;letter-spacing:-.01em}}
+.nyelv{width:auto;padding:8px 10px;font-size:.87rem}.belep .nyelv{margin-top:16px}
+@media(max-width:860px){.jatek>div:first-child{width:100%;max-width:max(300px,calc(100vh - 290px));margin:0 auto}}
+@media(max-width:420px){nav button{font-size:.53rem}.belep .sor{flex-wrap:wrap}.belep .sor button{padding:11px 8px}}

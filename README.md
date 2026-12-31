@@ -1,6 +1,8 @@
 # Sakkedző
 
-Ingyenes, magyar nyelvű sakktanuló oldal: beírod a chess.com-neved, a böngésződ elemzi a befejezett játszmáidat, és a saját hibáidból kapsz feladatokat. Nincs szerver, nincs regisztráció.
+**Free chess trainer** in 8 languages: enter your Chess.com or Lichess name, your browser analyses your finished games, and you practise your own mistakes. No server, no sign-up.
+
+Ingyenes sakktanuló oldal 8 nyelven: beírod a Chess.com- vagy Lichess-neved, a böngésződ elemzi a befejezett játszmáidat, és a saját hibáidból kapsz feladatokat. Nincs szerver, nincs regisztráció.
 
 Független oldal, nem áll kapcsolatban a Chess.com-mal vagy a Lichess-szel.
 
