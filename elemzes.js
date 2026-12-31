@@ -80,21 +80,29 @@ function magyaraz(h, en) {
   return { szoveg: ki, cimke };
 }
 
+/* egy állás értékelése; vége esetén a motor nélkül */
+async function allasE(fen, ms) { const k = new Chess(fen); return k.game_over() ? [{ cp: k.in_checkmate() ? (k.turn() == "w" ? -10000 : 10000) : 0, pv: [] }] : motor.elemez(fen, ms) }
+/* egy lépés minősítése; A, B: a lépés előtti és utáni állás értékelése, elozo és elozoV: az ellenfél előző lépése és annak vesztesége */
+function minosit(fen, utan, m, A, B, elozo, elozoV) {
+  const j = m.color == "w" ? 1 : -1, es = x => nyeres(j * x), elso = A[0].pv[0] == uciS(m), leg = es(A[0].cp), ut = es(B[0].cp), v = elso ? 0 : Math.max(0, leg - ut), ms = A[1] ? es(A[1].cp) : null;
+  const cs = elozo?.captured ? elozo.to : null, ingyen = m.captured && utesNyer(new Chess(fen), m.to) >= 3; let q;
+  if (KONYV.has(lenyomat(utan))) q = "könyv";
+  else if (elso && ms != null && ut >= 50 && ms < 90 && aldozat(fen, m, cs, leg - ms >= 12)) q = "zseniális";
+  else if (elso && ms != null && leg - ms >= 12 && !(cs == m.to) && !ingyen && leg >= 40) q = "nagyszerű";
+  else if (elso) q = "legjobb"; else q = v < 2 ? "kiváló" : v < 5 ? "jó" : v < 12 ? "pontatlanság" : v < 20 ? "hiba" : "nagy hiba";
+  if ((q == "hiba" || q == "nagy hiba") && elozoV >= 12 && ut >= 40) q = "elszalasztott";
+  return { q, v };
+}
+
 /* ---- egy befejezett játszma elemzése; g: a chess.com nyilvános játszmaadata ---- */
 async function jatszmaElemzes(g, nev, halad) {
   const c = new Chess(); if (!c.load_pgn(g.pgn)) throw new Error(tr`Ezt a játszmát nem tudom beolvasni.`); const H = c.history({ verbose: true }); if (!H.length) throw new Error(tr`Ebben a játszmában nem volt lépés.`);
   const t = new Chess(), fen = [t.fen()]; for (const m of H) { t.move(m); fen.push(t.fen()) }
-  const E = []; for (let i = 0; i < fen.length; i++) { const k = new Chess(fen[i]); if (k.game_over()) E.push([{ cp: k.in_checkmate() ? (k.turn() == "w" ? -10000 : 10000) : 0, pv: [] }]); else E.push(await motor.elemez(fen[i])); halad((i + 1) / fen.length) }
+  const E = []; for (let i = 0; i < fen.length; i++) { E.push(await allasE(fen[i])); halad((i + 1) / fen.length) }
   const en = g.white.username.toLowerCase() == nev.toLowerCase() ? "w" : "b", J = [], pt = { w: [], b: [] }, hib = [], V = [0];
   H.forEach((m, k) => {
-    const i = k + 1, j = m.color == "w" ? 1 : -1, es = x => nyeres(j * x), u = uciS(m), A = E[i - 1], elso = A[0].pv[0] == u, leg = es(A[0].cp), ut = es(E[i][0].cp), v = elso ? 0 : Math.max(0, leg - ut), ms = A[1] ? es(A[1].cp) : null, elozo = H[k - 1]; V.push(v);
+    const i = k + 1, j = m.color == "w" ? 1 : -1, es = x => nyeres(j * x), u = uciS(m), A = E[i - 1], leg = es(A[0].cp), { q, v } = minosit(fen[k], fen[i], m, A, E[i], H[k - 1], V[i - 1]); V.push(v);
     pt[m.color].push(Math.max(0, Math.min(100, 103.1668 * Math.exp(-.04354 * v) - 3.1669)));
-    const cs = elozo?.captured ? elozo.to : null, ingyen = m.captured && utesNyer(new Chess(fen[k]), m.to) >= 3; let q;
-    if (KONYV.has(lenyomat(fen[i]))) q = "könyv";
-    else if (elso && ms != null && ut >= 50 && ms < 90 && aldozat(fen[k], m, cs, leg - ms >= 12)) q = "zseniális";
-    else if (elso && ms != null && leg - ms >= 12 && !(cs == m.to) && !ingyen && leg >= 40) q = "nagyszerű";
-    else if (elso) q = "legjobb"; else q = v < 2 ? "kiváló" : v < 5 ? "jó" : v < 12 ? "pontatlanság" : v < 20 ? "hiba" : "nagy hiba";
-    if ((q == "hiba" || q == "nagy hiba") && V[i - 1] >= 12 && ut >= 40) q = "elszalasztott";
     J.push({ q, b: A[0].pv[0] || "", c: E[i][0].cp });
     if (m.color == en && v >= 9 && q != "könyv") hib.push({ ply: i, v, fen: fen[k], uci: u, jobb: A[0].pv[0], jok: A.filter(x => leg - es(x.cp) < 4 && x.pv[0] != u).map(x => x.pv[0]), e: A[0].cp, u2: E[i][0].cp, val: A[0].pv.slice(0, 7), cafolat: E[i][0].pv.slice(0, 7) })
   });
