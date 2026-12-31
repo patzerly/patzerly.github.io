@@ -1,4 +1,4 @@
-# Sakkedző
+# Patzerly
 
 **Free chess trainer** in 8 languages: enter your Chess.com or Lichess name, your browser analyses your finished games, and you practise your own mistakes. No server, no sign-up.
 
